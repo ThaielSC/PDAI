@@ -1,11 +1,95 @@
 ---
-import Welcome from '../components/Welcome.astro';
 import Layout from '../layouts/Layout.astro';
+import CuidadorCard from '../components/CuidadorCard.astro';
+import SearchBar from '../components/SearchBar.astro';
+import { supabase } from '../lib/supabase';
+import type { Cuidador } from '../lib/types';
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+let cuidadores: Cuidador[] = [];
+let error = false;
+
+if (supabase) {
+  try {
+    const { data, error: dbError } = await supabase
+      .from('cuidadores')
+      .select('*')
+      .order('estado_verificacion', { ascending: false })
+      .order('nombre_completo');
+
+    if (dbError) throw dbError;
+    cuidadores = (data ?? []) as Cuidador[];
+  } catch {
+    error = true;
+  }
+}
+
+const comunas = cuidadores.map(c => c.comuna);
 ---
 
-<Layout>
-	<Welcome />
+<Layout title="PDAI — Encuentra Cuidadores Verificados en Santiago">
+  <section class="relative overflow-hidden bg-gradient-to-b from-primary-50 via-white to-surface py-16 sm:py-24">
+    <div class="absolute inset-0 overflow-hidden pointer-events-none">
+      <div class="absolute -top-24 -right-24 h-96 w-96 rounded-full bg-primary-100/40 blur-3xl"></div>
+      <div class="absolute -bottom-16 -left-16 h-72 w-72 rounded-full bg-teal-100/40 blur-3xl"></div>
+    </div>
+
+    <div class="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div class="mx-auto max-w-2xl text-center">
+        <div class="inline-flex items-center gap-2 rounded-full bg-primary-100/60 px-4 py-1.5 text-sm font-medium text-primary-700 mb-6">
+          <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+          </svg>
+          Perfiles verificados en Santiago
+        </div>
+        <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold text-text-primary tracking-tight leading-tight">
+          Cuidado de confianza para{' '}
+          <span class="bg-gradient-to-r from-primary-600 to-teal-500 bg-clip-text text-transparent">
+            quienes más importan
+          </span>
+        </h1>
+        <p class="mt-5 text-lg text-text-secondary leading-relaxed max-w-xl mx-auto">
+          Conectamos a tu familia con cuidadores verificados y capacitados. 
+          Seguimiento diario transparente con bitácora profesional.
+        </p>
+      </div>
+
+      <div class="mt-10">
+        <SearchBar comunas={comunas} />
+      </div>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-12" id="cuidadores-section">
+    <div class="flex items-center justify-between mb-8">
+      <div>
+        <h2 class="text-2xl font-bold text-text-primary">Cuidadores disponibles</h2>
+        <p class="mt-1 text-sm text-text-muted">
+          {cuidadores.length} {cuidadores.length === 1 ? 'profesional encontrado' : 'profesionales encontrados'}
+        </p>
+      </div>
+    </div>
+
+    {error ? (
+      <div class="rounded-xl border border-warning-light bg-warning-light/50 p-6 text-center">
+        <p class="text-warning font-medium">No se pudo conectar con la base de datos.</p>
+        <p class="mt-1 text-sm text-text-muted">Verifica tus variables de entorno de Supabase.</p>
+      </div>
+    ) : cuidadores.length === 0 ? (
+      <div class="rounded-xl border border-border bg-surface-card p-12 text-center">
+        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-50 mb-4">
+          <svg class="h-8 w-8 text-primary-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </div>
+        <p class="text-text-secondary font-medium">No hay cuidadores registrados aún.</p>
+        <p class="mt-1 text-sm text-text-muted">Ejecuta el script de seed en tu proyecto de Supabase.</p>
+      </div>
+    ) : (
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" id="cuidadores-grid">
+        {cuidadores.map((cuidador) => (
+          <CuidadorCard cuidador={cuidador} />
+        ))}
+      </div>
+    )}
+  </section>
 </Layout>

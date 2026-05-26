@@ -1,0 +1,205 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const pasos = [
+  {
+    numero: '01',
+    titulo: 'Busca por ubicación',
+    descripcion: 'Filtra cuidadores verificados en tu comuna de Santiago. Cada perfil muestra sus certificaciones, experiencia y especialidad.',
+    icono: 'search',
+    color: 'from-primary-500 to-primary-600',
+    bgLight: 'bg-primary-50',
+    textColor: 'text-primary-600',
+  },
+  {
+    numero: '02',
+    titulo: 'Revisa perfiles verificados',
+    descripcion: 'Accede a perfiles con verificación de identidad, capacitación acreditada y evaluación de bienestar profesional (burnout).',
+    icono: 'shield',
+    color: 'from-teal-500 to-teal-600',
+    bgLight: 'bg-teal-50',
+    textColor: 'text-teal-600',
+  },
+  {
+    numero: '03',
+    titulo: 'Consulta la bitácora diaria',
+    descripcion: 'Cada cuidador registra diariamente: control de medicamentos, alimentación, estado de ánimo y observaciones clínicas.',
+    icono: 'clipboard',
+    color: 'from-warm-400 to-warm-500',
+    bgLight: 'bg-warm-50',
+    textColor: 'text-warm-500',
+  },
+  {
+    numero: '04',
+    titulo: 'Contacta con confianza',
+    descripcion: 'Una vez que encuentres al cuidador ideal, inicia el contacto directo. Toda la información está respaldada y es transparente.',
+    icono: 'chat',
+    color: 'from-primary-600 to-teal-500',
+    bgLight: 'bg-primary-50',
+    textColor: 'text-primary-600',
+  },
+];
+
+const sellos = [
+  {
+    titulo: 'Verificación de identidad',
+    descripcion: 'Validamos antecedentes y datos personales de cada cuidador antes de publicar su perfil.',
+    icono: 'check',
+    color: 'bg-success-light text-success',
+  },
+  {
+    titulo: 'Capacitación básica',
+    descripcion: 'Certificamos que el cuidador ha completado formación en cuidado de adultos mayores.',
+    icono: 'academic',
+    color: 'bg-primary-50 text-primary-700',
+  },
+  {
+    titulo: 'Índice de bienestar',
+    descripcion: 'Monitoreamos el nivel de burnout para garantizar cuidadores en óptimas condiciones.',
+    icono: 'heart',
+    color: 'bg-teal-50 text-teal-700',
+  },
+];
+---
+
+<Layout title="Cómo Funciona — PDAI" description="Conoce cómo PDAI conecta a tu familia con cuidadores verificados de adultos mayores en Santiago. Proceso transparente y seguro.">
+
+  <section class="relative overflow-hidden bg-gradient-to-b from-teal-50 via-white to-surface py-16 sm:py-24">
+    <div class="absolute inset-0 overflow-hidden pointer-events-none">
+      <div class="absolute -top-24 -left-24 h-96 w-96 rounded-full bg-teal-100/40 blur-3xl"></div>
+      <div class="absolute -bottom-16 -right-16 h-72 w-72 rounded-full bg-primary-100/40 blur-3xl"></div>
+    </div>
+
+    <div class="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div class="mx-auto max-w-2xl text-center">
+        <div class="inline-flex items-center gap-2 rounded-full bg-teal-100/60 px-4 py-1.5 text-sm font-medium text-teal-700 mb-6">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Proceso simple y transparente
+        </div>
+        <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold text-text-primary tracking-tight leading-tight">
+          Cuidado profesional en{' '}
+          <span class="bg-gradient-to-r from-teal-500 to-primary-600 bg-clip-text text-transparent">
+            4 pasos simples
+          </span>
+        </h1>
+        <p class="mt-5 text-lg text-text-secondary leading-relaxed max-w-xl mx-auto">
+          Diseñamos un proceso pensado para familias que necesitan encontrar 
+          cuidadores de confianza sin complicaciones.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16" id="pasos-section">
+    <div class="grid gap-8 lg:gap-12">
+      {pasos.map((paso, index) => (
+        <div class:list={[
+          'flex flex-col lg:flex-row items-start gap-6 lg:gap-10',
+          index % 2 !== 0 && 'lg:flex-row-reverse'
+        ]}>
+          <div class="flex-shrink-0">
+            <div class={`flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br ${paso.color} text-white font-bold text-xl shadow-lg`}>
+              {paso.numero}
+            </div>
+          </div>
+
+          <div class="flex-1 rounded-2xl border border-border bg-surface-card p-6 sm:p-8 shadow-card hover:shadow-card-hover transition-shadow duration-300">
+            <div class="flex items-start gap-4">
+              <div class={`flex-shrink-0 flex h-12 w-12 items-center justify-center rounded-xl ${paso.bgLight}`}>
+                {paso.icono === 'search' && (
+                  <svg class={`h-6 w-6 ${paso.textColor}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                )}
+                {paso.icono === 'shield' && (
+                  <svg class={`h-6 w-6 ${paso.textColor}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                  </svg>
+                )}
+                {paso.icono === 'clipboard' && (
+                  <svg class={`h-6 w-6 ${paso.textColor}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                  </svg>
+                )}
+                {paso.icono === 'chat' && (
+                  <svg class={`h-6 w-6 ${paso.textColor}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                  </svg>
+                )}
+              </div>
+              <div class="flex-1">
+                <h3 class="text-xl font-bold text-text-primary mb-2">{paso.titulo}</h3>
+                <p class="text-text-secondary leading-relaxed">{paso.descripcion}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="bg-gradient-to-b from-surface to-primary-50/30 py-16" id="sellos-section">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-12">
+        <h2 class="text-2xl sm:text-3xl font-bold text-text-primary">
+          Sellos que garantizan confianza
+        </h2>
+        <p class="mt-3 text-text-secondary max-w-lg mx-auto">
+          Cada cuidador en PDAI pasa por un proceso de validación riguroso 
+          antes de aparecer en la plataforma.
+        </p>
+      </div>
+
+      <div class="grid gap-6 sm:grid-cols-3">
+        {sellos.map((sello) => (
+          <div class="rounded-2xl border border-border bg-surface-card p-6 text-center shadow-card hover:shadow-card-hover transition-all duration-300 hover:-translate-y-1">
+            <div class={`mx-auto flex h-14 w-14 items-center justify-center rounded-2xl ${sello.color} mb-4`}>
+              {sello.icono === 'check' && (
+                <svg class="h-7 w-7" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                </svg>
+              )}
+              {sello.icono === 'academic' && (
+                <svg class="h-7 w-7" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M10.394 2.08a1 1 0 00-.788 0l-7 3a1 1 0 000 1.84L5.25 8.051a.999.999 0 01.356-.257l4-1.714a1 1 0 11.788 1.838L7.667 9.088l1.94.831a1 1 0 00.787 0l7-3a1 1 0 000-1.838l-7-3zM3.31 9.397L5 10.12v4.102a8.969 8.969 0 00-1.05-.174 1 1 0 01-.89-.89 11.115 11.115 0 01.25-3.762zM9.3 16.573A9.026 9.026 0 007 14.935v-3.957l1.818.78a3 3 0 002.364 0l5.508-2.361a11.026 11.026 0 01.25 3.762 1 1 0 01-.89.89 8.968 8.968 0 00-5.35 2.524 1 1 0 01-1.4 0z" />
+                </svg>
+              )}
+              {sello.icono === 'heart' && (
+                <svg class="h-7 w-7" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd" />
+                </svg>
+              )}
+            </div>
+            <h3 class="font-semibold text-text-primary text-lg mb-2">{sello.titulo}</h3>
+            <p class="text-sm text-text-secondary leading-relaxed">{sello.descripcion}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16" id="cta-section">
+    <div class="rounded-2xl bg-gradient-to-br from-primary-600 to-teal-600 p-8 sm:p-12 text-center shadow-lg">
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">
+        ¿Listo para encontrar al cuidador ideal?
+      </h2>
+      <p class="text-primary-100 max-w-lg mx-auto mb-8 leading-relaxed">
+        Explora perfiles verificados en tu comuna y accede a la bitácora diaria 
+        para tomar la mejor decisión con total transparencia.
+      </p>
+      <a
+        href="/"
+        class="inline-flex items-center gap-2 rounded-xl bg-white px-8 py-3.5 text-sm font-semibold text-primary-700 shadow-sm transition-all hover:bg-primary-50 hover:shadow-md active:scale-[0.98]"
+        id="cta-button"
+      >
+        Ver cuidadores disponibles
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+        </svg>
+      </a>
+    </div>
+  </section>
+
+</Layout>

@@ -1,0 +1,89 @@
+---
+import type { BitacoraDiaria } from '../lib/types';
+
+interface Props {
+  entrada: BitacoraDiaria;
+}
+
+const { entrada } = Astro.props;
+
+const fechaFormateada = new Date(entrada.fecha + 'T12:00:00').toLocaleDateString('es-CL', {
+  weekday: 'long',
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+});
+
+const secciones = [
+  {
+    label: 'Control de medicamentos',
+    value: entrada.control_medicamentos,
+    icon: 'pill',
+    color: 'text-primary-600 bg-primary-50',
+  },
+  {
+    label: 'Alimentación',
+    value: entrada.alimentacion,
+    icon: 'food',
+    color: 'text-teal-600 bg-teal-50',
+  },
+  {
+    label: 'Estado de ánimo',
+    value: entrada.estado_animo,
+    icon: 'mood',
+    color: 'text-warm-500 bg-warm-50',
+  },
+  {
+    label: 'Observaciones',
+    value: entrada.observaciones,
+    icon: 'note',
+    color: 'text-text-secondary bg-gray-50',
+  },
+].filter(s => s.value);
+---
+
+<article class="rounded-xl border border-border bg-surface-card p-5 shadow-card" id={`bitacora-${entrada.id}`}>
+  <div class="flex items-center gap-2 mb-4">
+    <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-50">
+      <svg class="h-4 w-4 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      </svg>
+    </div>
+    <time class="text-sm font-medium text-text-primary capitalize" datetime={entrada.fecha}>
+      {fechaFormateada}
+    </time>
+  </div>
+
+  <div class="grid gap-3">
+    {secciones.map((seccion) => (
+      <div class="flex gap-3">
+        <div class={`flex-shrink-0 flex h-8 w-8 items-center justify-center rounded-lg ${seccion.color}`}>
+          {seccion.icon === 'pill' && (
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+            </svg>
+          )}
+          {seccion.icon === 'food' && (
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+            </svg>
+          )}
+          {seccion.icon === 'mood' && (
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          )}
+          {seccion.icon === 'note' && (
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          )}
+        </div>
+        <div class="flex-1 min-w-0">
+          <p class="text-xs font-medium text-text-muted uppercase tracking-wide mb-0.5">{seccion.label}</p>
+          <p class="text-sm text-text-primary leading-relaxed">{seccion.value}</p>
+        </div>
+      </div>
+    ))}
+  </div>
+</article>

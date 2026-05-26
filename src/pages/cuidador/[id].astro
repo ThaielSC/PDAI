@@ -1,0 +1,204 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import BitacoraEntry from '../../components/BitacoraEntry.astro';
+import { supabase } from '../../lib/supabase';
+import type { Cuidador, BitacoraDiaria } from '../../lib/types';
+
+export async function getStaticPaths() {
+  if (!supabase) return [];
+  const { data } = await supabase.from('cuidadores').select('id');
+  return (data ?? []).map((c: { id: string }) => ({ params: { id: c.id } }));
+}
+
+const { id } = Astro.params;
+
+let profile: Cuidador | null = null;
+let entries: BitacoraDiaria[] = [];
+
+if (supabase) {
+  const { data: cuidador } = await supabase
+    .from('cuidadores')
+    .select('*')
+    .eq('id', id)
+    .single();
+
+  const { data: bitacora } = await supabase
+    .from('bitacora_diaria')
+    .select('*')
+    .eq('cuidador_id', id)
+    .order('fecha', { ascending: false })
+    .limit(10);
+
+  profile = cuidador as Cuidador | null;
+  entries = (bitacora ?? []) as BitacoraDiaria[];
+}
+
+if (!profile) {
+  return Astro.redirect('/');
+}
+
+const initials = profile.nombre_completo
+  .split(' ')
+  .slice(0, 2)
+  .map(n => n[0])
+  .join('');
+
+const burnoutLevel = profile.evaluacion_burnout <= 2.5 ? 'low' : profile.evaluacion_burnout <= 4 ? 'mid' : 'high';
+const burnoutLabel = burnoutLevel === 'low' ? 'Óptimo' : burnoutLevel === 'mid' ? 'Moderado' : 'Elevado';
+const burnoutColor = burnoutLevel === 'low' ? 'text-success' : burnoutLevel === 'mid' ? 'text-warning' : 'text-danger';
+const burnoutBg = burnoutLevel === 'low' ? 'bg-success' : burnoutLevel === 'mid' ? 'bg-warning' : 'bg-danger';
+const burnoutPercent = Math.min((profile.evaluacion_burnout / 5) * 100, 100);
+---
+
+<Layout title={`${profile.nombre_completo} — PDAI`} description={`Perfil verificado de ${profile.nombre_completo}. Cuidador profesional en ${profile.comuna}, Santiago.`}>
+  <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8">
+
+    <nav class="mb-8">
+      <a
+        href="/"
+        class="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary transition-colors"
+      >
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+        Volver al inicio
+      </a>
+    </nav>
+
+    <section class="rounded-2xl border border-border bg-surface-card p-6 sm:p-8 shadow-card" id="profile-header">
+      <div class="flex flex-col sm:flex-row items-start gap-6">
+        <div class="flex-shrink-0">
+          {profile.foto_url ? (
+            <img
+              src={profile.foto_url}
+              alt={profile.nombre_completo}
+              class="h-24 w-24 rounded-2xl object-cover ring-4 ring-primary-100"
+            />
+          ) : (
+            <div class="flex h-24 w-24 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-100 to-teal-100 text-primary-700 font-bold text-3xl ring-4 ring-primary-200/50">
+              {initials}
+            </div>
+          )}
+        </div>
+
+        <div class="flex-1">
+          <h1 class="text-2xl sm:text-3xl font-bold text-text-primary leading-tight">
+            {profile.nombre_completo}
+          </h1>
+
+          <div class="flex flex-wrap items-center gap-3 mt-3">
+            <div class="flex items-center gap-1.5 text-text-secondary">
+              <svg class="h-4 w-4 text-text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span class="text-sm">{profile.comuna}</span>
+            </div>
+            {profile.especialidad && (
+              <span class="text-sm text-text-muted">·</span>
+              <span class="text-sm text-text-secondary">{profile.especialidad}</span>
+            )}
+            {profile.experiencia_anos > 0 && (
+              <span class="text-sm text-text-muted">·</span>
+              <span class="text-sm text-text-secondary">{profile.experiencia_anos} años de experiencia</span>
+            )}
+          </div>
+
+          <div class="flex flex-wrap gap-2 mt-4">
+            {profile.estado_verificacion ? (
+              <span class="inline-flex items-center gap-1.5 rounded-lg bg-success-light px-3 py-1.5 text-sm font-medium text-success">
+                <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                </svg>
+                Identidad verificada
+              </span>
+            ) : (
+              <span class="inline-flex items-center gap-1.5 rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-medium text-text-muted">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Pendiente de verificación
+              </span>
+            )}
+            {profile.capacitacion_basica ? (
+              <span class="inline-flex items-center gap-1.5 rounded-lg bg-primary-50 px-3 py-1.5 text-sm font-medium text-primary-700">
+                <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M10.394 2.08a1 1 0 00-.788 0l-7 3a1 1 0 000 1.84L5.25 8.051a.999.999 0 01.356-.257l4-1.714a1 1 0 11.788 1.838L7.667 9.088l1.94.831a1 1 0 00.787 0l7-3a1 1 0 000-1.838l-7-3zM3.31 9.397L5 10.12v4.102a8.969 8.969 0 00-1.05-.174 1 1 0 01-.89-.89 11.115 11.115 0 01.25-3.762zM9.3 16.573A9.026 9.026 0 007 14.935v-3.957l1.818.78a3 3 0 002.364 0l5.508-2.361a11.026 11.026 0 01.25 3.762 1 1 0 01-.89.89 8.968 8.968 0 00-5.35 2.524 1 1 0 01-1.4 0z" />
+                </svg>
+                Capacitación básica
+              </span>
+            ) : (
+              <span class="inline-flex items-center gap-1.5 rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-medium text-text-muted">
+                Sin capacitación registrada
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-6 pt-6 border-t border-border">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-sm font-medium text-text-secondary">Índice de bienestar (burnout)</span>
+          <span class={`text-sm font-semibold ${burnoutColor}`}>
+            {profile.evaluacion_burnout}/5 — {burnoutLabel}
+          </span>
+        </div>
+        <div class="h-2 w-full rounded-full bg-gray-100 overflow-hidden">
+          <div
+            class={`h-full rounded-full ${burnoutBg} transition-all duration-700`}
+            style={`width: ${burnoutPercent}%`}
+          ></div>
+        </div>
+        <p class="mt-2 text-xs text-text-muted">
+          Un índice bajo indica mejor bienestar del cuidador y menor riesgo de agotamiento profesional.
+        </p>
+      </div>
+
+      <div class="mt-6">
+        <button
+          type="button"
+          class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary-600 to-primary-700 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:from-primary-700 hover:to-primary-800 hover:shadow-md active:scale-[0.98]"
+          id="contact-btn"
+        >
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+          </svg>
+          Contactar cuidador
+        </button>
+      </div>
+    </section>
+
+    <section class="mt-10" id="bitacora-section">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50">
+          <svg class="h-5 w-5 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+        </div>
+        <div>
+          <h2 class="text-xl font-bold text-text-primary">Bitácora diaria</h2>
+          <p class="text-sm text-text-muted">Registro de actividades y seguimiento profesional</p>
+        </div>
+      </div>
+
+      {entries.length > 0 ? (
+        <div class="grid gap-4">
+          {entries.map((entrada) => (
+            <BitacoraEntry entrada={entrada} />
+          ))}
+        </div>
+      ) : (
+        <div class="rounded-xl border border-border bg-surface-card p-10 text-center">
+          <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-50 mb-4">
+            <svg class="h-7 w-7 text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+          </div>
+          <p class="text-text-secondary font-medium">No hay registros en la bitácora.</p>
+          <p class="mt-1 text-sm text-text-muted">Los registros aparecerán aquí cuando el cuidador los complete.</p>
+        </div>
+      )}
+    </section>
+
+  </div>
+</Layout>

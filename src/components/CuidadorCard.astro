@@ -1,0 +1,99 @@
+---
+import type { Cuidador } from '../lib/types';
+
+interface Props {
+  cuidador: Cuidador;
+}
+
+const { cuidador } = Astro.props;
+
+const initials = cuidador.nombre_completo
+  .split(' ')
+  .slice(0, 2)
+  .map(n => n[0])
+  .join('');
+
+const burnoutLevel = cuidador.evaluacion_burnout <= 2.5 ? 'low' : cuidador.evaluacion_burnout <= 4 ? 'mid' : 'high';
+const burnoutLabel = burnoutLevel === 'low' ? 'Óptimo' : burnoutLevel === 'mid' ? 'Moderado' : 'Elevado';
+const burnoutColor = burnoutLevel === 'low' ? 'text-success' : burnoutLevel === 'mid' ? 'text-warning' : 'text-danger';
+const burnoutBg = burnoutLevel === 'low' ? 'bg-success' : burnoutLevel === 'mid' ? 'bg-warning' : 'bg-danger';
+const burnoutPercent = Math.min((cuidador.evaluacion_burnout / 5) * 100, 100);
+---
+
+<a
+  href={`/cuidador/${cuidador.id}`}
+  class="group block rounded-xl bg-surface-card border border-border p-5 shadow-card transition-all duration-300 hover:shadow-card-hover hover:-translate-y-1 hover:border-primary-200"
+  id={`card-${cuidador.id}`}
+  data-comuna={cuidador.comuna}
+>
+  <div class="flex items-start gap-4">
+    <div class="flex-shrink-0">
+      {cuidador.foto_url ? (
+        <img
+          src={cuidador.foto_url}
+          alt={cuidador.nombre_completo}
+          class="h-14 w-14 rounded-xl object-cover ring-2 ring-border"
+        />
+      ) : (
+        <div class="flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br from-primary-100 to-teal-100 text-primary-700 font-semibold text-lg ring-2 ring-primary-200/50">
+          {initials}
+        </div>
+      )}
+    </div>
+
+    <div class="flex-1 min-w-0">
+      <h3 class="font-semibold text-text-primary text-lg leading-tight group-hover:text-primary-700 transition-colors truncate">
+        {cuidador.nombre_completo}
+      </h3>
+
+      <div class="flex items-center gap-1.5 mt-1 text-sm text-text-secondary">
+        <svg class="h-4 w-4 text-text-muted flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span>{cuidador.comuna}</span>
+      </div>
+
+      {cuidador.especialidad && (
+        <p class="mt-1 text-sm text-text-muted truncate">{cuidador.especialidad}</p>
+      )}
+    </div>
+  </div>
+
+  <div class="flex flex-wrap gap-2 mt-4">
+    {cuidador.estado_verificacion && (
+      <span class="inline-flex items-center gap-1.5 rounded-lg bg-success-light px-2.5 py-1 text-xs font-medium text-success">
+        <svg class="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+        </svg>
+        Verificado
+      </span>
+    )}
+    {cuidador.capacitacion_basica && (
+      <span class="inline-flex items-center gap-1.5 rounded-lg bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-700">
+        <svg class="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 20 20">
+          <path d="M10.394 2.08a1 1 0 00-.788 0l-7 3a1 1 0 000 1.84L5.25 8.051a.999.999 0 01.356-.257l4-1.714a1 1 0 11.788 1.838L7.667 9.088l1.94.831a1 1 0 00.787 0l7-3a1 1 0 000-1.838l-7-3zM3.31 9.397L5 10.12v4.102a8.969 8.969 0 00-1.05-.174 1 1 0 01-.89-.89 11.115 11.115 0 01.25-3.762zM9.3 16.573A9.026 9.026 0 007 14.935v-3.957l1.818.78a3 3 0 002.364 0l5.508-2.361a11.026 11.026 0 01.25 3.762 1 1 0 01-.89.89 8.968 8.968 0 00-5.35 2.524 1 1 0 01-1.4 0z" />
+        </svg>
+        Capacitado
+      </span>
+    )}
+    {cuidador.experiencia_anos > 0 && (
+      <span class="inline-flex items-center gap-1 rounded-lg bg-warm-50 px-2.5 py-1 text-xs font-medium text-warm-500">
+        {cuidador.experiencia_anos} {cuidador.experiencia_anos === 1 ? 'año' : 'años'} exp.
+      </span>
+    )}
+  </div>
+
+  <div class="mt-4 pt-3 border-t border-border-light">
+    <div class="flex items-center justify-between text-xs">
+      <span class="text-text-muted">Índice de bienestar</span>
+      <span class={`font-medium ${burnoutColor}`}>{burnoutLabel}</span>
+    </div>
+    <div class="mt-1.5 h-1.5 w-full rounded-full bg-gray-100 overflow-hidden">
+      <div
+        class={`h-full rounded-full ${burnoutBg} transition-all duration-500`}
+        style={`width: ${burnoutPercent}%`}
+      ></div>
+    </div>
+  </div>
+</a>
