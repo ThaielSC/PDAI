@@ -742,6 +742,18 @@ resenas.forEach(r => {
 
     if (btnOpenOfferModal) {
       btnOpenOfferModal.addEventListener('click', () => {
+        const loggedIn = localStorage.getItem('fake_user');
+        if (!loggedIn) {
+          const trigger = document.getElementById('btn-login-trigger');
+          if (trigger) {
+            trigger.click();
+            const alertBox = document.querySelector('#login-form div');
+            if (alertBox) {
+              alertBox.innerHTML = `<strong>🔒 Inicia sesión para continuar:</strong> Debes iniciar sesión (o usar la cuenta demo) antes de hacer una oferta de trabajo a un cuidador.`;
+            }
+          }
+          return;
+        }
         offerModal.classList.remove('hidden');
         offerModal.classList.add('flex');
       });
