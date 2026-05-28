@@ -21,3 +21,14 @@ export interface BitacoraDiaria {
   observaciones: string | null;
   created_at: string;
 }
+
+export interface Resena {
+  id: string;
+  cuidador_id: string;
+  nombre_autor: string;
+  relacion_autor: string;
+  calificacion: number;
+  comentario: string;
+  fecha: string;
+  created_at: string;
+}

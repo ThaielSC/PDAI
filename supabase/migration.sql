@@ -25,3 +25,16 @@ CREATE TABLE bitacora_diaria (
 CREATE INDEX idx_bitacora_cuidador ON bitacora_diaria(cuidador_id);
 CREATE INDEX idx_bitacora_fecha ON bitacora_diaria(fecha DESC);
 CREATE INDEX idx_cuidadores_comuna ON cuidadores(comuna);
+
+CREATE TABLE resenas (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  cuidador_id UUID REFERENCES cuidadores(id) ON DELETE CASCADE,
+  nombre_autor TEXT NOT NULL,
+  relacion_autor TEXT NOT NULL,
+  calificacion INTEGER NOT NULL CHECK (calificacion >= 1 AND calificacion <= 5),
+  comentario TEXT NOT NULL,
+  fecha DATE NOT NULL DEFAULT CURRENT_DATE,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE INDEX idx_resenas_cuidador ON resenas(cuidador_id);

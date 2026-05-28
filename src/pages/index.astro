@@ -5,19 +5,29 @@ import SearchBar from '../components/SearchBar.astro';
 import { supabase } from '../lib/supabase';
 import type { Cuidador } from '../lib/types';
 
-let cuidadores: Cuidador[] = [];
+let cuidadores: any[] = [];
 let error = false;
 
 if (supabase) {
   try {
     const { data, error: dbError } = await supabase
       .from('cuidadores')
-      .select('*')
+      .select('*, resenas(calificacion)')
       .order('estado_verificacion', { ascending: false })
       .order('nombre_completo');
 
-    if (dbError) throw dbError;
-    cuidadores = (data ?? []) as Cuidador[];
+    if (dbError) {
+      console.warn("Could not load reviews relation, falling back to basic cuidadores. Error:", dbError.message);
+      const { data: fallbackData, error: fallbackError } = await supabase
+        .from('cuidadores')
+        .select('*')
+        .order('estado_verificacion', { ascending: false })
+        .order('nombre_completo');
+      if (fallbackError) throw fallbackError;
+      cuidadores = fallbackData ?? [];
+    } else {
+      cuidadores = data ?? [];
+    }
   } catch {
     error = true;
   }
@@ -146,6 +156,7 @@ const especialidades = cuidadores.map(c => c.especialidad).filter(Boolean) as st
       const selectEspecialidad = document.getElementById('especialidad-filter') as HTMLSelectElement;
       const selectExperiencia = document.getElementById('experiencia-filter') as HTMLSelectElement;
       const selectBurnout = document.getElementById('burnout-filter') as HTMLSelectElement;
+      const selectRating = document.getElementById('rating-filter') as HTMLSelectElement;
       const inputSearch = document.getElementById('search-input') as HTMLInputElement;
       const chkVerificado = document.getElementById('chk-verificado') as HTMLInputElement;
       const chkCapacitado = document.getElementById('chk-capacitado') as HTMLInputElement;
@@ -249,6 +260,7 @@ const especialidades = cuidadores.map(c => c.especialidad).filter(Boolean) as st
         const especialidad = selectEspecialidad?.value || '';
         const experienciaRange = selectExperiencia?.value || '';
         const burnoutLimit = selectBurnout?.value || '';
+        const ratingLimit = parseFloat(selectRating?.value || '0');
         const searchQuery = inputSearch?.value.toLowerCase().trim() || '';
         const onlyVerified = chkVerificado?.checked || false;
         const onlyTrained = chkCapacitado?.checked || false;
@@ -275,6 +287,12 @@ const especialidades = cuidadores.map(c => c.especialidad).filter(Boolean) as st
             if (burnoutLimit === 'mid' && burnoutVal > 4.0) return false;
           }
 
+          // Filtro de Calificación (Reseñas)
+          if (ratingLimit > 0) {
+            const ratingVal = parseFloat(card.dataset.rating || '0');
+            if (ratingVal < ratingLimit) return false;
+          }
+
           // Filtro de Identidad Verificada
           if (onlyVerified && card.dataset.verificado !== 'true') return false;
 
@@ -297,7 +315,7 @@ const especialidades = cuidadores.map(c => c.especialidad).filter(Boolean) as st
       }
 
       // Event listeners para filtros de selección
-      [selectComuna, selectEspecialidad, selectExperiencia, selectBurnout].forEach((select) => {
+      [selectComuna, selectEspecialidad, selectExperiencia, selectBurnout, selectRating].forEach((select) => {
         if (select) select.addEventListener('change', applyFilters);
       });
 
@@ -318,6 +336,7 @@ const especialidades = cuidadores.map(c => c.especialidad).filter(Boolean) as st
           if (selectEspecialidad) selectEspecialidad.value = '';
           if (selectExperiencia) selectExperiencia.value = '';
           if (selectBurnout) selectBurnout.value = '';
+          if (selectRating) selectRating.value = '';
           if (inputSearch) inputSearch.value = '';
           if (chkVerificado) chkVerificado.checked = false;
           if (chkCapacitado) chkCapacitado.checked = false;
