@@ -6,11 +6,9 @@ const currentPath = Astro.url.pathname;
   <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
     <div class="flex h-16 items-center justify-between">
       <a href="/" class="flex items-center gap-3 group" aria-label="Ir al inicio">
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-600 to-teal-500 text-white font-bold text-lg shadow-sm transition-transform group-hover:scale-105">
-          P
-        </div>
+        <img src="/logo.svg" alt="HelpHand logo" class="h-10 w-10 transition-transform group-hover:scale-105" />
         <div class="flex flex-col">
-          <span class="text-lg font-bold text-text-primary tracking-tight leading-tight">PDAI</span>
+          <span class="text-lg font-bold text-text-primary tracking-tight leading-tight">HelpHand</span>
           <span class="text-xs text-text-muted leading-tight hidden sm:block">Plataforma de Cuidado</span>
         </div>
       </a>
@@ -37,6 +35,17 @@ const currentPath = Astro.url.pathname;
           ]}
         >
           Cómo funciona
+        </a>
+        <a
+          href="/mis-cuidadores"
+          class:list={[
+            'rounded-lg px-4 py-2 text-sm font-medium transition-colors',
+            currentPath === '/mis-cuidadores/' || currentPath === '/mis-cuidadores'
+              ? 'bg-primary-50 text-primary-700'
+              : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+          ]}
+        >
+          Mis Cuidadores
         </a>
       </nav>
     </div>

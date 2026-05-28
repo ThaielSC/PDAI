@@ -24,9 +24,10 @@ if (supabase) {
 }
 
 const comunas = cuidadores.map(c => c.comuna);
+const especialidades = cuidadores.map(c => c.especialidad).filter(Boolean) as string[];
 ---
 
-<Layout title="PDAI — Encuentra Cuidadores Verificados en Santiago">
+<Layout title="HelpHand — Encuentra Cuidadores Verificados en Santiago">
   <section class="relative overflow-hidden bg-gradient-to-b from-primary-50 via-white to-surface py-16 sm:py-24">
     <div class="absolute inset-0 overflow-hidden pointer-events-none">
       <div class="absolute -top-24 -right-24 h-96 w-96 rounded-full bg-primary-100/40 blur-3xl"></div>
@@ -54,7 +55,7 @@ const comunas = cuidadores.map(c => c.comuna);
       </div>
 
       <div class="mt-10">
-        <SearchBar comunas={comunas} />
+        <SearchBar comunas={comunas} especialidades={especialidades} />
       </div>
     </div>
   </section>
@@ -90,6 +91,265 @@ const comunas = cuidadores.map(c => c.comuna);
           <CuidadorCard cuidador={cuidador} />
         ))}
       </div>
+
+      <!-- Mensaje de no resultados -->
+      <div id="no-results-message" class="hidden rounded-2xl border border-border bg-white p-12 text-center my-6 max-w-md mx-auto shadow-sm animate-in fade-in duration-200">
+        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-50 mb-4 text-text-muted">
+          <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <p class="text-text-secondary font-bold">No se encontraron cuidadores</p>
+        <p class="mt-1 text-sm text-text-muted">Prueba cambiando los criterios de selección o limpia los filtros.</p>
+      </div>
+
+      <!-- Controles de paginación -->
+      <div id="pagination-controls" class="flex flex-col sm:flex-row items-center justify-between gap-4 mt-10 pt-6 border-t border-border">
+        <p class="text-sm text-text-secondary" id="pagination-info">
+          Mostrando <span class="font-bold text-text-primary" id="pagination-range-start">1</span> a 
+          <span class="font-bold text-text-primary" id="pagination-range-end">9</span> de 
+          <span class="font-bold text-text-primary" id="pagination-total-items">{cuidadores.length}</span> cuidadores
+        </p>
+        <div class="flex items-center gap-1.5" id="pagination-buttons">
+          <button
+            type="button"
+            id="btn-prev-page"
+            class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-white text-text-secondary hover:bg-surface-hover hover:text-text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            aria-label="Página anterior"
+          >
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <div class="flex items-center gap-1" id="page-numbers-container">
+            <!-- Los números de página se renderizarán dinámicamente aquí -->
+          </div>
+          <button
+            type="button"
+            id="btn-next-page"
+            class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-white text-text-secondary hover:bg-surface-hover hover:text-text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            aria-label="Página siguiente"
+          >
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
     )}
   </section>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Elementos de los filtros
+      const selectComuna = document.getElementById('comuna-filter') as HTMLSelectElement;
+      const selectEspecialidad = document.getElementById('especialidad-filter') as HTMLSelectElement;
+      const selectExperiencia = document.getElementById('experiencia-filter') as HTMLSelectElement;
+      const selectBurnout = document.getElementById('burnout-filter') as HTMLSelectElement;
+      const inputSearch = document.getElementById('search-input') as HTMLInputElement;
+      const chkVerificado = document.getElementById('chk-verificado') as HTMLInputElement;
+      const chkCapacitado = document.getElementById('chk-capacitado') as HTMLInputElement;
+      const btnClear = document.getElementById('btn-clear-filters') as HTMLButtonElement;
+
+      // Elementos de paginación y mensajes
+      const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-comuna]'));
+      const btnPrev = document.getElementById('btn-prev-page') as HTMLButtonElement;
+      const btnNext = document.getElementById('btn-next-page') as HTMLButtonElement;
+      const pageNumbersContainer = document.getElementById('page-numbers-container');
+      const rangeStart = document.getElementById('pagination-range-start');
+      const rangeEnd = document.getElementById('pagination-range-end');
+      const totalItemsText = document.getElementById('pagination-total-items');
+      const paginationControls = document.getElementById('pagination-controls');
+      const noResultsMessage = document.getElementById('no-results-message');
+
+      if (cards.length === 0) {
+        if (paginationControls) paginationControls.style.display = 'none';
+        return;
+      }
+
+      const ITEMS_PER_PAGE = 9;
+      let currentPage = 1;
+      let filteredCards = [...cards];
+
+      function updatePagination() {
+        const totalItems = filteredCards.length;
+        const totalPages = Math.ceil(totalItems / ITEMS_PER_PAGE) || 1;
+
+        if (currentPage > totalPages) currentPage = totalPages;
+        if (currentPage < 1) currentPage = 1;
+
+        const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+        const endIndex = Math.min(startIndex + ITEMS_PER_PAGE, totalItems);
+
+        // Ocultar todas las tarjetas
+        cards.forEach(card => card.style.display = 'none');
+
+        // Mostrar solo los resultados filtrados y paginados
+        if (totalItems === 0) {
+          if (noResultsMessage) noResultsMessage.classList.remove('hidden');
+          if (paginationControls) paginationControls.classList.add('hidden');
+        } else {
+          if (noResultsMessage) noResultsMessage.classList.add('hidden');
+          if (paginationControls) paginationControls.classList.remove('hidden');
+
+          filteredCards.forEach((card, index) => {
+            if (index >= startIndex && index < endIndex) {
+              card.style.display = '';
+              card.style.opacity = '0';
+              card.style.transform = 'translateY(4px)';
+              requestAnimationFrame(() => {
+                card.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+              });
+            }
+          });
+        }
+
+        // Actualizar datos de rango
+        if (rangeStart) rangeStart.textContent = totalItems === 0 ? '0' : (startIndex + 1).toString();
+        if (rangeEnd) rangeEnd.textContent = endIndex.toString();
+        if (totalItemsText) totalItemsText.textContent = totalItems.toString();
+
+        if (btnPrev) btnPrev.disabled = currentPage === 1;
+        if (btnNext) btnNext.disabled = currentPage === totalPages;
+
+        // Renderizar botones de página
+        if (pageNumbersContainer) {
+          pageNumbersContainer.innerHTML = '';
+          
+          let startPage = Math.max(1, currentPage - 2);
+          let endPage = Math.min(totalPages, startPage + 4);
+          
+          if (endPage - startPage < 4) {
+            startPage = Math.max(1, endPage - 4);
+          }
+
+          for (let p = startPage; p <= endPage; p++) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = p.toString();
+            btn.className = `inline-flex h-9 w-9 items-center justify-center rounded-xl text-sm font-semibold transition-all ${
+              p === currentPage
+                ? 'bg-primary-600 text-white shadow-sm ring-1 ring-primary-500'
+                : 'border border-border bg-white text-text-secondary hover:bg-surface-hover hover:text-text-primary shadow-sm cursor-pointer'
+            }`;
+            btn.addEventListener('click', () => {
+              currentPage = p;
+              updatePagination();
+              document.getElementById('cuidadores-section')?.scrollIntoView({ behavior: 'smooth' });
+            });
+            pageNumbersContainer.appendChild(btn);
+          }
+        }
+      }
+
+      function applyFilters() {
+        const comuna = selectComuna?.value || '';
+        const especialidad = selectEspecialidad?.value || '';
+        const experienciaRange = selectExperiencia?.value || '';
+        const burnoutLimit = selectBurnout?.value || '';
+        const searchQuery = inputSearch?.value.toLowerCase().trim() || '';
+        const onlyVerified = chkVerificado?.checked || false;
+        const onlyTrained = chkCapacitado?.checked || false;
+
+        filteredCards = cards.filter((card) => {
+          // Filtro de Comuna
+          if (comuna && card.dataset.comuna !== comuna) return false;
+
+          // Filtro de Especialidad
+          if (especialidad && card.dataset.especialidad !== especialidad) return false;
+
+          // Filtro de Experiencia (Rangos)
+          if (experienciaRange) {
+            const expYears = parseInt(card.dataset.experiencia || '0', 10);
+            if (experienciaRange === '1-5' && (expYears < 1 || expYears > 5)) return false;
+            if (experienciaRange === '6-10' && (expYears < 6 || expYears > 10)) return false;
+            if (experienciaRange === '11+' && expYears <= 10) return false;
+          }
+
+          // Filtro de Bienestar (Burnout)
+          if (burnoutLimit) {
+            const burnoutVal = parseFloat(card.dataset.burnout || '0');
+            if (burnoutLimit === 'low' && burnoutVal > 2.5) return false;
+            if (burnoutLimit === 'mid' && burnoutVal > 4.0) return false;
+          }
+
+          // Filtro de Identidad Verificada
+          if (onlyVerified && card.dataset.verificado !== 'true') return false;
+
+          // Filtro de Capacitado
+          if (onlyTrained && card.dataset.capacitado !== 'true') return false;
+
+          // Filtro de Texto (Nombre, especialidad o comuna)
+          if (searchQuery) {
+            const nombre = card.dataset.nombre || '';
+            const esp = (card.dataset.especialidad || '').toLowerCase();
+            const com = (card.dataset.comuna || '').toLowerCase();
+            if (!nombre.includes(searchQuery) && !esp.includes(searchQuery) && !com.includes(searchQuery)) return false;
+          }
+
+          return true;
+        });
+
+        currentPage = 1;
+        updatePagination();
+      }
+
+      // Event listeners para filtros de selección
+      [selectComuna, selectEspecialidad, selectExperiencia, selectBurnout].forEach((select) => {
+        if (select) select.addEventListener('change', applyFilters);
+      });
+
+      // Event listener para el buscador de texto
+      if (inputSearch) {
+        inputSearch.addEventListener('input', applyFilters);
+      }
+
+      // Event listeners para los checkboxes rápidos
+      [chkVerificado, chkCapacitado].forEach((chk) => {
+        if (chk) chk.addEventListener('change', applyFilters);
+      });
+
+      // Event listener para limpiar filtros
+      if (btnClear) {
+        btnClear.addEventListener('click', () => {
+          if (selectComuna) selectComuna.value = '';
+          if (selectEspecialidad) selectEspecialidad.value = '';
+          if (selectExperiencia) selectExperiencia.value = '';
+          if (selectBurnout) selectBurnout.value = '';
+          if (inputSearch) inputSearch.value = '';
+          if (chkVerificado) chkVerificado.checked = false;
+          if (chkCapacitado) chkCapacitado.checked = false;
+          applyFilters();
+        });
+      }
+
+      // Evento de Botón Anterior
+      if (btnPrev) {
+        btnPrev.addEventListener('click', () => {
+          if (currentPage > 1) {
+            currentPage--;
+            updatePagination();
+            document.getElementById('cuidadores-section')?.scrollIntoView({ behavior: 'smooth' });
+          }
+        });
+      }
+
+      // Evento de Botón Siguiente
+      if (btnNext) {
+        btnNext.addEventListener('click', () => {
+          const totalPages = Math.ceil(filteredCards.length / ITEMS_PER_PAGE);
+          if (currentPage < totalPages) {
+            currentPage++;
+            updatePagination();
+            document.getElementById('cuidadores-section')?.scrollIntoView({ behavior: 'smooth' });
+          }
+        });
+      }
+
+      // Carga inicial de datos
+      updatePagination();
+    });
+  </script>
 </Layout>

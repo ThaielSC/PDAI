@@ -25,6 +25,12 @@ const burnoutPercent = Math.min((cuidador.evaluacion_burnout / 5) * 100, 100);
   class="group block rounded-xl bg-surface-card border border-border p-5 shadow-card transition-all duration-300 hover:shadow-card-hover hover:-translate-y-1 hover:border-primary-200"
   id={`card-${cuidador.id}`}
   data-comuna={cuidador.comuna}
+  data-especialidad={cuidador.especialidad || ''}
+  data-experiencia={cuidador.experiencia_anos}
+  data-burnout={cuidador.evaluacion_burnout}
+  data-verificado={cuidador.estado_verificacion ? 'true' : 'false'}
+  data-capacitado={cuidador.capacitacion_basica ? 'true' : 'false'}
+  data-nombre={cuidador.nombre_completo.toLowerCase()}
 >
   <div class="flex items-start gap-4">
     <div class="flex-shrink-0">
